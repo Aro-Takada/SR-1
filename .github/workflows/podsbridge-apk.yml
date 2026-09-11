@@ -1,0 +1,49 @@
+name: Build PodsBridge APK
+
+on:
+  push:
+    branches:
+      - podsbridge-apk-build
+    paths:
+      - 'podsbridge-build/**'
+      - '.github/workflows/podsbridge-apk.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 36 SDK
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+
+      - name: Build debug APK
+        run: gradle -p podsbridge-build :app:assembleDebug --stacktrace
+
+      - name: Rename APK
+        run: cp podsbridge-build/app/build/outputs/apk/debug/app-debug.apk PodsBridge-v0.1-debug.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PodsBridge-v0.1-debug
+          path: PodsBridge-v0.1-debug.apk
+          if-no-files-found: error
